@@ -1,10 +1,10 @@
 # ==============================================================================
-# BIT (Fenwick Tree) — 0-indexed 版
+# BIT (Fenwick Tree) — 完全 0-indexed 版
 # ------------------------------------------------------------------------------
 # 概要:
 #   1点加算 (更新) と区間和 (累積演算) をともに O(log N) で処理するデータ構造。
-#   入出力の添字はすべて 0-indexed、区間は半開区間 [l, r) で扱う。
-#   (内部配列 data はビット演算を簡潔・高速にするため 1-indexed で保持)
+#   外部インターフェース・内部配列ともに完全 0-indexed、区間は半開区間 [l, r)。
+#   更新規則: i |= i + 1 / 累積参照規則: i = (i & (i + 1)) - 1
 #
 # 収録クラス:
 #   - BIT     : 逆元を持つ可換な二項演算 (アーベル群) に対応した汎用版
@@ -16,13 +16,13 @@
 
 class BIT:
     # --------------------------------------------------------------------------
-    # [クラス] BIT (汎用版: 逆元を持つ可換な演算に対応 / 0-indexed)
+    # [クラス] BIT (汎用版: 逆元を持つ可換な演算に対応 / 完全 0-indexed)
     #
     # 使い方 / 使用例:
     #   # 例1: 通常加算 (デフォルト引数)
     #   bit = BIT(5)
     #   bit.construct([1, 2, 3, 4, 5])  # [1, 2, 3, 4, 5] を設定 (0-indexed)
-    #   bit.add(1, 10)                  # 1番目 (値 2) に 10 を加算 -> 12
+    #   bit.add(1, 10)                  # A[1] に 10 を加算 -> 12
     #   s = bit.apply(0, 3)             # 半開区間 [0, 3) = A[0]+A[1]+A[2] -> 16
     #   v = bit.el[1]                   # 1番目の現在値 -> 12
     #
@@ -53,7 +53,7 @@ class BIT:
         self.ie = ie
         self.inv = inv
         self.el = [ie] * n
-        self.data = [ie] * (n + 1)
+        self.data = [ie] * n
 
     # add(i, x)
     #   概要: i 番目 (0-indexed) の要素に x を演算 op で加算する。O(log n)
@@ -68,10 +68,9 @@ class BIT:
         self.el[i] = op(self.el[i], x)
         data = self.data
         n = self.n
-        i += 1
-        while i <= n:
+        while i < n:
             data[i] = op(data[i], x)
-            i += i & -i
+            i |= i + 1
 
     # _obtain(i) [内部関数]
     #   概要: 半開区間 [0, i) (0-indexed) の累積演算結果を返す。O(log n)
@@ -86,9 +85,10 @@ class BIT:
         data = self.data
         op = self.op
         ans = self.ie
-        while i > 0:
+        i -= 1
+        while i >= 0:
             ans = op(data[i], ans)
-            i -= i & -i
+            i = (i & (i + 1)) - 1
         return ans
 
     # apply(l, r)
@@ -113,15 +113,15 @@ class BIT:
         ie = self.ie
         op = self.op
         el = [ie] * n
-        data = [ie] * (n + 1)
+        data = [ie] * n
         m = min(n, len(A))
         for i in range(m):
             val = A[i]
             el[i] = val
-            data[i + 1] = val
-        for i in range(1, n + 1):
-            j = i + (i & -i)
-            if j <= n:
+            data[i] = val
+        for i in range(n):
+            j = i | (i + 1)
+            if j < n:
                 data[j] = op(data[j], data[i])
         self.el = el
         self.data = data
@@ -129,12 +129,12 @@ class BIT:
 
 class BIT_add:
     # --------------------------------------------------------------------------
-    # [クラス] BIT_add (加算専用・高速版 / 0-indexed)
+    # [クラス] BIT_add (加算専用・高速版 / 完全 0-indexed)
     #
     # 使い方 / 使用例:
     #   bit = BIT_add(5)
     #   bit.construct([1, 2, 3, 4, 5])
-    #   bit.add(2, 7)       # 2番目 (値 3) に 7 を加算
+    #   bit.add(2, 7)       # A[2] (値 3) に 7 を加算
     #   s = bit.apply(0, 5) # [0, 5) = 全要素の和 -> 22
     #
     # 注意点:
@@ -148,7 +148,7 @@ class BIT_add:
     #   依存: なし
     def __init__(self, n):
         self.n = n
-        self.data = [0] * (n + 1)
+        self.data = [0] * n
 
     # add(i, x)
     #   概要: i 番目 (0-indexed) に x を加算する。O(log n)
@@ -161,10 +161,9 @@ class BIT_add:
             raise IndexError(f"BIT_add index out of range: {i} (expected 0..{self.n - 1})")
         data = self.data
         n = self.n
-        i += 1
-        while i <= n:
+        while i < n:
             data[i] += x
-            i += i & -i
+            i |= i + 1
 
     # _obtain(i) [内部関数]
     #   概要: 半開区間 [0, i) (0-indexed) の総和を返す。O(log n)
@@ -178,9 +177,10 @@ class BIT_add:
             i = self.n
         data = self.data
         ans = 0
-        while i > 0:
+        i -= 1
+        while i >= 0:
             ans += data[i]
-            i -= i & -i
+            i = (i & (i + 1)) - 1
         return ans
 
     # apply(l, r)
@@ -202,12 +202,12 @@ class BIT_add:
     #   使用例: bit.construct([1, 2, 3, 4, 5])
     def construct(self, A):
         n = self.n
-        data = [0] * (n + 1)
+        data = [0] * n
         m = min(n, len(A))
         for i in range(m):
-            data[i + 1] = A[i]
-        for i in range(1, n + 1):
-            j = i + (i & -i)
-            if j <= n:
+            data[i] = A[i]
+        for i in range(n):
+            j = i | (i + 1)
+            if j < n:
                 data[j] += data[i]
         self.data = data
